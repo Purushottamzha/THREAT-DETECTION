@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Threat Detection System</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #1a1a2e;
+        color: #e0e0e0;
+      }
+
+      .navbar {
+        background-color: #16213e;
+        padding: 15px 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #0f3460;
+      }
+
+      .navbar h1 {
+        color: #00d9ff;
+        font-size: 24px;
+      }
+
+      .status-indicator {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .status-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background-color: #00ff88;
+        animation: pulse 2s infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .container {
+        display: grid;
+        grid-template-columns: 250px 1fr;
+        min-height: calc(100vh - 60px);
+      }
+
+      .sidebar {
+        background-color: #16213e;
+        padding: 20px;
+        border-right: 1px solid #0f3460;
+      }
+
+      .sidebar-menu {
+        list-style: none;
+      }
+
+      .sidebar-menu li {
+        padding: 12px 15px;
+        margin: 5px 0;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.3s;
+      }
+
+      .sidebar-menu li:hover,
+      .sidebar-menu li.active {
+        background-color: #0f3460;
+      }
+
+      .sidebar-menu li i {
+        margin-right: 10px;
+      }
+
+      .main-content {
+        padding: 20px;
+        overflow-y: auto;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .stat-card {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid #0f3460;
+      }
+
+      .stat-card h3 {
+        font-size: 14px;
+        color: #888;
+        margin-bottom: 10px;
+      }
+
+      .stat-card .value {
+        font-size: 32px;
+        font-weight: bold;
+        color: #00d9ff;
+      }
+
+      .stat-card.critical .value {
+        color: #ff4444;
+      }
+      .stat-card.warning .value {
+        color: #ffaa00;
+      }
+      .stat-card.success .value {
+        color: #00ff88;
+      }
+
+      .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .chart-card {
+        background-color: #16213e;
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid #0f3460;
+      }
+
+      .chart-card h3 {
+        margin-bottom: 15px;
+        color: #00d9ff;
+      }
+
+      .alerts-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .alerts-table th,
+      .alerts-table td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #0f3460;
+      }
+
+      .alerts-table th {
+        background-color: #0f3460;
+        color: #00d9ff;
+      }
+
+      .severity-badge {
+        padding: 4px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+
+      .severity-critical {
+        background-color: #ff4444;
+        color: white;
+      }
+      .severity-high {
+        background-color: #ff6600;
+        color: white;
+      }
+      .severity-medium {
+        background-color: #ffcc00;
+        color: black;
+      }
+      .severity-low {
+        background-color: #0099ff;
+        color: white;
+      }
+      .severity-info {
+        background-color: #00cc66;
+        color: white;
+      }
+
+      .status-badge {
+        padding: 4px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+
+      .status-new {
+        background-color: #ff4444;
+        color: white;
+      }
+      .status-acknowledged {
+        background-color: #ffaa00;
+        color: black;
+      }
+      .status-resolved {
+        background-color: #00cc66;
+        color: white;
+      }
+
+      .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background 0.3s;
+      }
+
+      .btn-primary {
+        background-color: #00d9ff;
+        color: #1a1a2e;
+      }
+
+      .btn-primary:hover {
+        background-color: #00b8d9;
+      }
+
+      .btn-success {
+        background-color: #00ff88;
+        color: #1a1a2e;
+      }
+
+      .last-updated {
+        text-align: right;
+        color: #666;
+        font-size: 12px;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <h1>🛡️ AI Threat Detection System</h1>
+      <div class="status-indicator">
+        <div class="status-dot"></div>
+        <span>System Active</span>
+      </div>
+    </nav>
+
+    <div class="container">
+      <aside class="sidebar">
+        <ul class="sidebar-menu">
+          <li class="active" onclick="showSection('dashboard')">
+            📊 Dashboard
+          </li>
+          <li onclick="showSection('events')">📝 Events</li>
+          <li onclick="showSection('alerts')">🔔 Alerts</li>
+          <li onclick="showSection('analytics')">📈 Analytics</li>
+          <li onclick="showSection('settings')">⚙️ Settings</li>
+        </ul>
+      </aside>
+
+      <main class="main-content">
+        <!-- Dashboard Section -->
+        <div id="dashboard-section">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <h3>Total Events (24h)</h3>
+              <div class="value" id="total-events">-</div>
+            </div>
+            <div class="stat-card critical">
+              <h3>Critical Alerts</h3>
+              <div class="value" id="critical-alerts">-</div>
+            </div>
+            <div class="stat-card warning">
+              <h3>Active Alerts</h3>
+              <div class="value" id="active-alerts">-</div>
+            </div>
+            <div class="stat-card success">
+              <h3>Resolved Today</h3>
+              <div class="value" id="resolved-alerts">-</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h3>Alert Timeline</h3>
+              <div id="timeline-chart"></div>
+            </div>
+            <div class="chart-card">
+              <h3>Severity Distribution</h3>
+              <div id="severity-chart"></div>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <h3>Recent Alerts</h3>
+            <table class="alerts-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Timestamp</th>
+                  <th>Severity</th>
+                  <th>Title</th>
+                  <th>Source</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="alerts-table-body">
+                <tr>
+                  <td colspan="7">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="last-updated">
+            Last updated: <span id="last-updated">-</span>
+          </div>
+        </div>
+
+        <!-- Events Section -->
+        <div id="events-section" style="display: none">
+          <div class="chart-card">
+            <h3>Security Events</h3>
+            <table class="alerts-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Timestamp</th>
+                  <th>Source</th>
+                  <th>Level</th>
+                  <th>Message</th>
+                  <th>Anomaly Score</th>
+                </tr>
+              </thead>
+              <tbody id="events-table-body">
+                <tr>
+                  <td colspan="6">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Alerts Section -->
+        <div id="alerts-section" style="display: none">
+          <div class="chart-card">
+            <h3>All Alerts</h3>
+            <table class="alerts-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Timestamp</th>
+                  <th>Severity</th>
+                  <th>Title</th>
+                  <th>Source</th>
+                  <th>Score</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="all-alerts-table-body">
+                <tr>
+                  <td colspan="8">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Analytics Section -->
+        <div id="analytics-section" style="display: none">
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h3>Top Attack Sources</h3>
+              <div id="sources-chart"></div>
+            </div>
+            <div class="chart-card">
+              <h3>Anomaly Detection</h3>
+              <div id="anomaly-chart"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Section -->
+        <div id="settings-section" style="display: none">
+          <div class="chart-card">
+            <h3>System Settings</h3>
+            <p>Configuration settings will be displayed here.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Socket.IO connection
+      const socket = io();
+
+      socket.on("connect", () => {
+        console.log("Connected to server");
+      });
+
+      socket.on("stats_update", (data) => {
+        updateDashboard(data);
+      });
+
+      // Initial data load
+      document.addEventListener("DOMContentLoaded", () => {
+        loadDashboard();
+        loadAlerts();
+        loadEvents();
+
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+          loadDashboard();
+          loadAlerts();
+          loadEvents();
+        }, 30000);
+      });
+
+      function showSection(section) {
+        // Hide all sections
+        document.querySelectorAll('[id$="-section"]').forEach((el) => {
+          el.style.display = "none";
+        });
+
+        // Show selected section
+        document.getElementById(section + "-section").style.display = "block";
+
+        // Update menu
+        document.querySelectorAll(".sidebar-menu li").forEach((li) => {
+          li.classList.remove("active");
+        });
+        event.target.closest("li").classList.add("active");
+      }
+
+      async function loadDashboard() {
+        try {
+          const response = await fetch("/api/stats");
+          const data = await response.json();
+          updateDashboard(data);
+        } catch (error) {
+          console.error("Error loading dashboard:", error);
+        }
+      }
+
+      function updateDashboard(data) {
+        // Update stats
+        if (data.events) {
+          document.getElementById("total-events").textContent =
+            data.events.last_24h || 0;
+        }
+
+        if (data.alerts) {
+          const bySeverity = data.alerts.by_severity || {};
+          document.getElementById("critical-alerts").textContent =
+            bySeverity.critical || 0;
+
+          const byStatus = data.alerts.by_status || {};
+          document.getElementById("active-alerts").textContent =
+            (byStatus.new || 0) + (byStatus.acknowledged || 0);
+          document.getElementById("resolved-alerts").textContent =
+            byStatus.resolved || 0;
+        }
+
+        // Update timestamp
+        document.getElementById("last-updated").textContent =
+          new Date().toLocaleString();
+      }
+
+      async function loadAlerts() {
+        try {
+          const response = await fetch("/api/alerts?limit=10");
+          const data = await response.json();
+
+          // Update alerts table
+          const tbody = document.getElementById("alerts-table-body");
+          tbody.innerHTML = "";
+
+          data.alerts.forEach((alert) => {
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                        <td>${alert.id}</td>
+                        <td>${new Date(alert.timestamp).toLocaleString()}</td>
+                        <td><span class="severity-badge severity-${alert.severity}">${alert.severity.toUpperCase()}</span></td>
+                        <td>${alert.title}</td>
+                        <td>${alert.source}</td>
+                        <td><span class="status-badge status-${alert.status}">${alert.status}</span></td>
+                        <td>
+                            ${alert.status === "new" ? '<button class="btn btn-primary" onclick="acknowledgeAlert(' + alert.id + ')">Ack</button>' : ""}
+                            ${alert.status !== "resolved" ? '<button class="btn btn-success" onclick="resolveAlert(' + alert.id + ')">Resolve</button>' : ""}
+                        </td>
+                    `;
+          });
+
+          if (data.alerts.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7">No alerts</td></tr>';
+          }
+        } catch (error) {
+          console.error("Error loading alerts:", error);
+        }
+      }
+
+      async function loadEvents() {
+        try {
+          const response = await fetch("/api/events?limit=20");
+          const data = await response.json();
+
+          // Update events table
+          const tbody = document.getElementById("events-table-body");
+          tbody.innerHTML = "";
+
+          data.events.forEach((event) => {
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                        <td>${event.id}</td>
+                        <td>${new Date(event.timestamp).toLocaleString()}</td>
+                        <td>${event.source}</td>
+                        <td>${event.level}</td>
+                        <td>${event.message.substring(0, 50)}...</td>
+                        <td>${event.anomaly_score.toFixed(2)}</td>
+                    `;
+          });
+
+          if (data.events.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6">No events</td></tr>';
+          }
+        } catch (error) {
+          console.error("Error loading events:", error);
+        }
+      }
+
+      async function acknowledgeAlert(alertId) {
+        try {
+          await fetch(`/api/alerts/${alertId}/acknowledge`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ acknowledged_by: "admin" }),
+          });
+          loadAlerts();
+        } catch (error) {
+          console.error("Error acknowledging alert:", error);
+        }
+      }
+
+      async function resolveAlert(alertId) {
+        try {
+          await fetch(`/api/alerts/${alertId}/resolve`, {
+            method: "POST",
+          });
+          loadAlerts();
+        } catch (error) {
+          console.error("Error resolving alert:", error);
+        }
+      }
+
+      // Load charts
+      async function loadCharts() {
+        try {
+          // Timeline chart
+          const timelineResponse = await fetch("/api/charts/timeline?days=7");
+          const timelineData = await timelineResponse.json();
+
+          const timelineDates = Object.keys(timelineData);
+          const timelineValues = timelineDates.map(
+            (d) => timelineData[d].total,
+          );
+
+          Plotly.newPlot(
+            "timeline-chart",
+            [
+              {
+                x: timelineDates,
+                y: timelineValues,
+                type: "bar",
+                marker: { color: "#00d9ff" },
+              },
+            ],
+            { paper_bgcolor: "transparent", plot_bgcolor: "transparent" },
+          );
+
+          // Severity chart
+          const severityResponse = await fetch("/api/charts/severity");
+          const severityData = await severityResponse.json();
+
+          Plotly.newPlot(
+            "severity-chart",
+            [
+              {
+                values: Object.values(severityData),
+                labels: Object.keys(severityData),
+                type: "pie",
+                marker: {
+                  colors: [
+                    "#ff4444",
+                    "#ff6600",
+                    "#ffcc00",
+                    "#0099ff",
+                    "#00cc66",
+                  ],
+                },
+              },
+            ],
+            { paper_bgcolor: "transparent", plot_bgcolor: "transparent" },
+          );
+        } catch (error) {
+          console.error("Error loading charts:", error);
+        }
+      }
+
+      // Load charts on page load
+      loadCharts();
+    </script>
+  </body>
+</html>

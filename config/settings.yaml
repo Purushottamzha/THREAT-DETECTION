@@ -1,0 +1,307 @@
+# AI-Powered Threat Detection System Configuration
+
+# ==================== SYSTEM SETTINGS ====================
+system:
+  name: "AI Threat Detection System"
+  version: "1.0.0"
+  debug: false
+  log_level: "INFO"
+  environment: "production" # development, staging, production
+
+# ==================== LOG SOURCES ====================
+log_sources:
+  linux:
+    enabled: true
+    paths:
+      - "/var/log/auth.log"
+      - "/var/log/syslog"
+      - "/var/log/kern.log"
+    watch_directories: []
+
+  windows:
+    enabled: true
+    event_logs:
+      - "Security"
+      - "System"
+      - "Application"
+    log_level: "WARNING"
+
+  network:
+    enabled: true
+    interfaces:
+      - "eth0"
+      - "wlan0"
+    capture_packets: false
+
+  custom:
+    enabled: true
+    paths:
+      - "logs/application.log"
+      - "logs/access.log"
+
+# ==================== ML ENGINE CONFIGURATION ====================
+ml_engine:
+  # Anomaly Detection Models
+  models:
+    isolation_forest:
+      enabled: true
+      contamination: 0.1
+      n_estimators: 100
+      max_samples: 256
+      random_state: 42
+
+    one_class_svm:
+      enabled: true
+      kernel: "rbf"
+      nu: 0.1
+      gamma: "scale"
+
+    autoencoder:
+      enabled: true
+      encoding_dim: 32
+      epochs: 50
+      batch_size: 32
+      learning_rate: 0.001
+
+    random_forest:
+      enabled: true
+      n_estimators: 100
+      max_depth: 10
+      classification_threshold: 0.7
+
+  # Feature Engineering
+  features:
+    login_attempts: true
+    time_between_events: true
+    ip_frequency: true
+    event_type_distribution: true
+    session_duration: true
+    geographic_anomaly: false
+
+  # Training Settings
+  training:
+    auto_retrain: true
+    retrain_interval_hours: 24
+    min_samples_for_training: 1000
+    validation_split: 0.2
+
+# ==================== ALERT SYSTEM ====================
+alerts:
+  # Severity Levels
+  severity:
+    critical:
+      threshold: 0.9
+      color: "#FF0000"
+      auto_response: true
+    high:
+      threshold: 0.7
+      color: "#FF6600"
+      auto_response: true
+    medium:
+      threshold: 0.5
+      color: "#FFCC00"
+      auto_response: false
+    low:
+      threshold: 0.3
+      color: "#0099FF"
+      auto_response: false
+    info:
+      threshold: 0.0
+      color: "#00CC66"
+      auto_response: false
+
+  # Email Alerts
+  email:
+    enabled: true
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 587
+    smtp_user: "alerts@example.com"
+    smtp_password: "your_password_here"
+    from_address: "alerts@example.com"
+    recipients:
+      - "security@example.com"
+      - "soc@example.com"
+    use_tls: true
+
+  # Telegram Alerts
+  telegram:
+    enabled: true
+    bot_token: "YOUR_TELEGRAM_BOT_TOKEN"
+    chat_ids:
+      - "123456789"
+    parse_mode: "HTML"
+
+  # Discord Alerts
+  discord:
+    enabled: true
+    webhooks:
+      - url: "https://discord.com/api/webhooks/YOUR_WEBHOOK_URL"
+        name: "security-alerts"
+
+  # Webhook Alerts
+  webhook:
+    enabled: false
+    endpoints:
+      - url: "https://your-system.com/api/alerts"
+        method: "POST"
+        headers:
+          Authorization: "Bearer YOUR_TOKEN"
+
+# ==================== AUTO RESPONSE ====================
+auto_response:
+  enabled: true
+
+  # IP Blocking
+  block_ip:
+    enabled: true
+    duration_minutes: 60
+    threshold: 0.8
+    whitelist:
+      - "10.0.0.0/8"
+      - "192.168.0.0/16"
+      - "172.16.0.0/12"
+
+  # Process Termination
+  kill_process:
+    enabled: true
+    suspicious_processes:
+      - "mimikatz"
+      - "pwdump"
+      - "procdump"
+      - "lsass"
+    require_confirmation: false
+
+  # Account Lockout
+  lock_account:
+    enabled: true
+    failed_login_threshold: 10
+    lockout_duration_minutes: 30
+
+  # File Quarantine
+  quarantine_file:
+    enabled: true
+    suspicious_extensions:
+      - ".exe"
+      - ".dll"
+      - ".ps1"
+      - ".vbs"
+      - ".bat"
+    quarantine_directory: "quarantine/"
+
+# ==================== DASHBOARD ====================
+dashboard:
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+  secret_key: "change-this-in-production"
+
+  # UI Settings
+  ui:
+    refresh_interval_seconds: 5
+    max_events_displayed: 100
+    theme: "dark"
+
+  # Charts
+  charts:
+    alert_timeline: true
+    threat_distribution: true
+    top_attackers: true
+    anomaly_scores: true
+
+# ==================== ELASTICSEARCH ====================
+elasticsearch:
+  enabled: true
+  hosts:
+    - "http://localhost:9200"
+  index_prefix: "threat_detection"
+  username: ""
+  password: ""
+  use_ssl: false
+  verify_certs: true
+
+  # Index Settings
+  indices:
+    events:
+      shards: 1
+      replicas: 0
+    alerts:
+      shards: 1
+      replicas: 0
+    logs:
+      shards: 2
+      replicas: 0
+
+# ==================== REDIS CACHE ====================
+redis:
+  enabled: true
+  host: "localhost"
+  port: 6379
+  db: 0
+  password: ""
+  decode_responses: true
+
+  # Cache Settings
+  cache:
+    alert_ttl_seconds: 3600
+    event_ttl_seconds: 86400
+    session_ttl_seconds: 3600
+
+# ==================== DATABASE ====================
+database:
+  type: "sqlite"
+  path: "data/threat_detection.db"
+
+  # Tables
+  tables:
+    events:
+      retention_days: 90
+    alerts:
+      retention_days: 365
+    incidents:
+      retention_days: 730
+
+# ==================== THREAT INTELLIGENCE ====================
+threat_intelligence:
+  enabled: false
+
+  # Feed URLs
+  feeds:
+    - name: "AlienVault OTX"
+      url: "https://otx.alienvault.com/api/v1/pulses/subscribed"
+      api_key: "YOUR_API_KEY"
+      update_interval_hours: 6
+
+    - name: "Abuse.ch Feodo Tracker"
+      url: "https://feodotracker.abuse.ch/downloads/ipblocklist.json"
+      update_interval_hours: 24
+
+# ==================== PERFORMANCE ====================
+performance:
+  # Threading
+  max_workers: 4
+  queue_size: 1000
+
+  # Batch Processing
+  batch_size: 100
+  batch_timeout_seconds: 5
+
+  # Rate Limiting
+  max_events_per_second: 1000
+  max_alerts_per_minute: 100
+
+# ==================== SECURITY ====================
+security:
+  # API Authentication
+  api_keys:
+    - key: "your-api-key-here"
+      name: "admin"
+      permissions: ["read", "write", "admin"]
+
+  # Encryption
+  encryption:
+    enabled: true
+    algorithm: "AES-256-GCM"
+
+  # Audit Logging
+  audit_enabled: true
+  audit_log_path: "logs/audit.log"
